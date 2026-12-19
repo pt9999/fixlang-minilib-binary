@@ -1,8 +1,6 @@
 # Minilib.Text.Hex
 
-Defined in minilib-binary@0.8.0
-
-Hexadecimal string conversion
+Defined in minilib-binary@0.9.0
 
 ## Values
 
@@ -43,6 +41,8 @@ Trait member of `Minilib.Text.Hex::ToStringHex`
 ### namespace Minilib.Text.Hex
 
 #### trait `a : FromStringHex`
+
+Converts a hex string to a value.
 
 ##### method `from_string_hex`
 

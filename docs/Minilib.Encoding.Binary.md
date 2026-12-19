@@ -1,10 +1,34 @@
 # Minilib.Encoding.Binary
 
-Defined in minilib-binary@0.8.0
+Defined in minilib-binary@0.9.0
 
-Binary utility, such as:
-- Byte order
-- Byte buffer
+Binary utility, such as byte buffers, byte order, marshalling / unmarshalling.
+
+## Examples
+
+A byte buffer supports encoding values to/decoding values from memory.
+It consists of an internal byte array, the byte order, and current encoding/decoding position.
+
+You can use `marshal` to encode values with the specified endian to the byte buffer.
+
+```fix
+let buf = ByteBuffer::make([], little_endian());
+let buf = buf.marshal(0x01234567_U32).marshal(0xabcd_U16).marshal(0xef_U8);
+let bytes = buf.get_bytes;
+assert_eq(|_|"a", [0x67, 0x45, 0x23, 0x01, 0xcd, 0xab, 0xef].map(u8), bytes)
+```
+
+You can use `unmarshal` to decode values with the specified endian from the byte buffer.
+```fix
+let buf = ByteBuffer::make([0x67, 0x45, 0x23, 0x01, 0xcd, 0xab, 0xef].map(u8), little_endian());
+let res = do {
+   let (a: U32, buf) = *buf.unmarshal;
+   let (b: U16, buf) = *buf.unmarshal;
+   let (c: U8, buf) = *buf.unmarshal;
+   ok $ (a, b, c)
+};
+assert_eq(|_|"b", ok $ (0x01234567_U32, 0xabcd_U16, 0xef_U8), res)
+```
 
 ## Values
 
@@ -118,9 +142,20 @@ Gets the size of internal byte array.
 
 Type: `Std::I64 -> Minilib.Encoding.Binary::ByteOrder -> Minilib.Encoding.Binary::ByteBuffer`
 
-`ByteBuffer::empty(capacity, byte_order)` creates new byte buffer such that:
-- The internal byte array is an empty array with capacity `capacity`
-- The byte order is `byte_order`
+Creates an empty byte buffer.
+
+##### Parameters
+
+- `capacity`: the capacity of an empty array
+- `byte_order`: the byte order
+
+```fix
+let buf = ByteBuffer::empty(100, little_endian());
+assert_eq(|_|"", [], buf.@array);;
+assert_eq(|_|"", 100, buf.@array.@capacity);;
+assert_eq(|_|"", little_endian(), buf.@byte_order);;
+assert_eq(|_|"", 0, buf.@position)
+```
 
 #### ensure_size
 
@@ -133,13 +168,41 @@ If not, appends zeros at the end of the byte buffer.
 
 Type: `Std::I64 -> Std::U8 -> Minilib.Encoding.Binary::ByteOrder -> Minilib.Encoding.Binary::ByteBuffer`
 
-`ByteBuffer::fill(size, value, byte_order)` creates new byte buffer such that:
-- The internal byte array is initialized by size `size` and filled with `value`
-- The byte order is `byte_order`
+Creates a byte buffer with the specified size and filled with the specified value.
+
+##### Parameters
+
+- `size`: the size of the internal byte array
+- `value`: the value which is used to fill the internal byte array
+- `byte_order`: the byte order
+
+##### Example
+
+```fix
+let buf = ByteBuffer::fill(3, 0xff.u8, little_endian());
+assert_eq(|_|"", [0xff, 0xff, 0xff].map(u8), buf.@array);;
+assert_eq(|_|"", little_endian(), buf.@byte_order);;
+assert_eq(|_|"", 0, buf.@position)
+```
 
 #### from_u32_array
 
 Type: `Std::Array Std::U32 -> Minilib.Encoding.Binary::ByteOrder -> Minilib.Encoding.Binary::ByteBuffer`
+
+Converts a byte buffer from an array of U32.
+
+##### Parameters
+
+- `u32array`: an array of U32
+- `byte_order`: the byte order
+
+##### Example
+
+```fix
+let arr = [0x01234567, 0x89abcdef].map(u32);
+let buf = ByteBuffer::from_u32_array(arr, big_endian());
+assert_eq(|_|"", [0x01, 0x23, 0x45, 0x67, 0x89, 0xab, 0xcd, 0xef].map(u8), buf.@array)
+```
 
 #### get_bytes
 
@@ -151,7 +214,9 @@ Gets the internal byte array.
 
 Type: `Minilib.Encoding.Binary::ByteBuffer -> Std::I64`
 
-Gets the read/write position.
+Gets the read/write position. (Synonym of `ByteBuffer::@position`)
+
+Note: to set the read/write position, you can use `ByteBuffer::set_position`.
 
 #### get_size
 
@@ -187,9 +252,21 @@ Decodes U8 from the byte buffer at position `i`.
 
 Type: `Std::Array Std::U8 -> Minilib.Encoding.Binary::ByteOrder -> Minilib.Encoding.Binary::ByteBuffer`
 
-`ByteBuffer::make(array, byte_order)` creates new byte buffer such that:
-- The internal byte array is `array`
-- The byte order is `byte_order`
+Creates a byte buffer.
+
+##### Parameters
+
+- `array`: a byte array
+- `byte_order`: the byte order
+
+##### Example
+
+```fix
+let buf = ByteBuffer::make([0x12_U8, 0x34_U8], little_endian());
+assert_eq(|_|"", [0x12_U8, 0x34_U8], buf.@array);;
+assert_eq(|_|"", little_endian(), buf.@byte_order);;
+assert_eq(|_|"", 0, buf.@position)
+```
 
 #### set_u16
 
@@ -218,6 +295,20 @@ Encodes U8 into the byte buffer at position `i`.
 #### to_u32_array
 
 Type: `Minilib.Encoding.Binary::ByteBuffer -> Std::Array Std::U32`
+
+Converts a byte buffer to an array of U32.
+
+##### Parameters
+
+- `buf`: a byte buffer
+
+##### Example
+
+```fix
+let buf = ByteBuffer::make([0x01, 0x23, 0x45, 0x67, 0x89, 0xab, 0xcd, 0xef].map(u8), big_endian());
+let arr = buf.to_u32_array;
+assert_eq(|_|"", [0x01234567, 0x89abcdef].map(u32), arr)
+```
 
 #### to_u8_array
 
@@ -257,13 +348,13 @@ A type of byte buffer that supports encoding values to/decoding values from memo
 
 Type: `Std::Array Std::U8`
 
-internal byte array
+the internal byte array
 
 ##### field `byte_order`
 
 Type: `Minilib.Encoding.Binary::ByteOrder`
 
-byte order
+the byte order
 
 ##### field `position`
 
@@ -314,6 +405,8 @@ Type: `Minilib.Encoding.Binary::ByteBuffer -> Std::Result Std::String (a, Minili
 Decodes a value from the byte buffer.
 
 ## Trait implementations
+
+### impl `Minilib.Encoding.Binary::ByteOrder : Std::Eq`
 
 ### impl `Std::U16 : Minilib.Encoding.Binary::Marshal`
 
