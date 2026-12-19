@@ -1,6 +1,29 @@
-// Binary utility, such as:
-// - Byte order
-// - Byte buffer
+// Binary utility, such as byte buffers, byte order, marshalling / unmarshalling.
+//
+// # Examples
+// A byte buffer supports encoding values to/decoding values from memory.
+// It consists of an internal byte array, the byte order, and current encoding/decoding position.
+//
+// You can use `marshal` to encode values with the specified endian to the byte buffer.
+//
+// ```fix
+// let buf = ByteBuffer::make([], little_endian());
+// let buf = buf.marshal(0x01234567_U32).marshal(0xabcd_U16).marshal(0xef_U8);
+// let bytes = buf.get_bytes;
+// assert_eq(|_|"a", [0x67, 0x45, 0x23, 0x01, 0xcd, 0xab, 0xef].map(u8), bytes)
+// ```
+//
+// You can use `unmarshal` to decode values with the specified endian from the byte buffer.
+// ```fix
+// let buf = ByteBuffer::make([0x67, 0x45, 0x23, 0x01, 0xcd, 0xab, 0xef].map(u8), little_endian());
+// let res = do {
+//    let (a: U32, buf) = *buf.unmarshal;
+//    let (b: U16, buf) = *buf.unmarshal;
+//    let (c: U8, buf) = *buf.unmarshal;
+//    ok $ (a, b, c)
+// };
+// assert_eq(|_|"b", ok $ (0x01234567_U32, 0xabcd_U16, 0xef_U8), res)
+// ```
 module Minilib.Encoding.Binary;
 
 import Std::{
@@ -8,7 +31,7 @@ import Std::{
     Array::{@, @size, empty, fill, push_back, set}, I64::{bit_and, shift_left, shift_right}, 
     LessThan::max, LoopState::{break, continue}, Monad::pure, Result::err, ToString::to_string, 
     ToU16::u16, ToU32::u32, ToU64::u64, ToU8::u8, U16::{bit_or, shift_left, shift_right}, 
-    U32::{bit_or, shift_left, shift_right}, U64::{bit_or, shift_left, shift_right}
+    U32::{bit_or, shift_left, shift_right}, U64::{bit_or, shift_left, shift_right}, Eq, Eq::eq
 };
 
 // A union type of byte order (endianness).
@@ -19,20 +42,37 @@ type ByteOrder = unbox union {
     big_endian: ()
 };
 
+impl ByteOrder: Eq {
+    eq = |a, b| match a {
+        little_endian() => b.is_little_endian,
+        big_endian() => b.is_big_endian,
+    };
+}
+
 // A type of byte buffer that supports encoding values to/decoding values from memory.
 type ByteBuffer = unbox struct {
-    // internal byte array
+    // the internal byte array
     array: Array U8,
-    // byte order
+    // the byte order
     byte_order: ByteOrder,
     // read/write position
     position: I64
 };
 
 namespace ByteBuffer {
-    // `ByteBuffer::make(array, byte_order)` creates new byte buffer such that:
-    // - The internal byte array is `array`
-    // - The byte order is `byte_order`
+    // Creates a byte buffer.
+    //
+    // # Parameters
+    // - `array`: a byte array
+    // - `byte_order`: the byte order
+    //
+    // # Example
+    // ```fix
+    // let buf = ByteBuffer::make([0x12_U8, 0x34_U8], little_endian());
+    // assert_eq(|_|"", [0x12_U8, 0x34_U8], buf.@array);;
+    // assert_eq(|_|"", little_endian(), buf.@byte_order);;
+    // assert_eq(|_|"", 0, buf.@position)
+    // ```
     make: Array U8 -> ByteOrder -> ByteBuffer;
     make = |array, byte_order| (
         ByteBuffer {
@@ -42,27 +82,50 @@ namespace ByteBuffer {
         }
     );
 
-    // `ByteBuffer::empty(capacity, byte_order)` creates new byte buffer such that:
-    // - The internal byte array is an empty array with capacity `capacity`
-    // - The byte order is `byte_order`
+    // Creates an empty byte buffer.
+    //
+    // # Parameters
+    // - `capacity`: the capacity of an empty array
+    // - `byte_order`: the byte order
+    //
+    // ```fix
+    // let buf = ByteBuffer::empty(100, little_endian());
+    // assert_eq(|_|"", [], buf.@array);;
+    // assert_eq(|_|"", 100, buf.@array.@capacity);;
+    // assert_eq(|_|"", little_endian(), buf.@byte_order);;
+    // assert_eq(|_|"", 0, buf.@position)
+    // ```
     empty: I64 -> ByteOrder -> ByteBuffer;
     empty = |capacity, byte_order| (
         let array = Array::empty(capacity);
         ByteBuffer::make(array, byte_order)
     );
 
-    // `ByteBuffer::fill(size, value, byte_order)` creates new byte buffer such that:
-    // - The internal byte array is initialized by size `size` and filled with `value`
-    // - The byte order is `byte_order`
+    // Creates a byte buffer with the specified size and filled with the specified value.
+    //
+    // # Parameters
+    // - `size`: the size of the internal byte array
+    // - `value`: the value which is used to fill the internal byte array
+    // - `byte_order`: the byte order
+    //
+    // # Example
+    // ```fix
+    // let buf = ByteBuffer::fill(3, 0xff.u8, little_endian());
+    // assert_eq(|_|"", [0xff, 0xff, 0xff].map(u8), buf.@array);;
+    // assert_eq(|_|"", little_endian(), buf.@byte_order);;
+    // assert_eq(|_|"", 0, buf.@position)
+    // ```
     fill: I64 -> U8 -> ByteOrder -> ByteBuffer;
     fill = |size, value, byte_order| (
         let array = Array::fill(size, value);
         ByteBuffer::make(array, byte_order)
     );
 
-    // Gets the read/write position.
+    // Gets the read/write position. (Synonym of `ByteBuffer::@position`)
+    //
+    // Note: to set the read/write position, you can use `ByteBuffer::set_position`.
     get_position: ByteBuffer -> I64;
-    get_position = @position;
+    get_position = ByteBuffer::@position;
 
     //set_position: I64 -> ByteBuffer -> ByteBuffer;
     //set_position = set_position;
@@ -137,7 +200,7 @@ namespace ByteBuffer {
     _unmarshal: (I64 -> ByteBuffer -> a) -> I64 -> ByteBuffer -> Result ErrMsg (a, ByteBuffer);
     _unmarshal = |get_val, size, buf| (
         let pos = buf.get_position;
-        if pos + size > buf.@size { err $ "end of data reached: " + (pos, size, buf.@size).to_string };
+        if pos + size > buf.@size { err $ "end of data reached: (pos, size, buf.@size)=" + (pos, size, buf.@size).to_string };
         let val = buf.get_val(pos);
         let buf = buf.set_position(pos + size);
         pure $ (val, buf)
@@ -196,6 +259,17 @@ namespace ByteBuffer {
     to_u8_array: ByteBuffer -> Array U8;
     to_u8_array = @array;
 
+    // Converts a byte buffer to an array of U32.
+    //
+    // # Parameters
+    // - `buf`: a byte buffer
+    //
+    // # Example
+    // ```fix
+    // let buf = ByteBuffer::make([0x01, 0x23, 0x45, 0x67, 0x89, 0xab, 0xcd, 0xef].map(u8), big_endian());
+    // let arr = buf.to_u32_array;
+    // assert_eq(|_|"", [0x01234567, 0x89abcdef].map(u32), arr)
+    // ```
     to_u32_array: ByteBuffer -> Array U32;
     to_u32_array = |buf| (
         let n = buf.@size;
@@ -211,6 +285,18 @@ namespace ByteBuffer {
         )
     );
 
+    // Converts a byte buffer from an array of U32.
+    //
+    // # Parameters
+    // - `u32array`: an array of U32
+    // - `byte_order`: the byte order
+    //
+    // # Example
+    // ```fix
+    // let arr = [0x01234567, 0x89abcdef].map(u32);
+    // let buf = ByteBuffer::from_u32_array(arr, big_endian());
+    // assert_eq(|_|"", [0x01, 0x23, 0x45, 0x67, 0x89, 0xab, 0xcd, 0xef].map(u8), buf.@array)
+    // ```
     from_u32_array: Array U32 -> ByteOrder -> ByteBuffer;
     from_u32_array = |u32array, byte_order| (
         let n = u32array.@size;
