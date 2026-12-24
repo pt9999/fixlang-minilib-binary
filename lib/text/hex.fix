@@ -1,6 +1,6 @@
 // Hexadecimal string conversion
 //
-// # Example
+// # Examples
 // You can use `to_string_hex` to convert a value (or a byte array) to a hex string.
 // ```fix
 // let str = 0xa5_U8.to_string_hex;
@@ -23,7 +23,6 @@
 // let bytes: Array U8 = "0123abcd".from_string_hex.as_ok;
 // assert_eq(|_|"", [0x01, 0x23, 0xab, 0xcd].map(u8), bytes)
 // ```
-
 module Minilib.Text.Hex;
 
 import Character::is_space;
