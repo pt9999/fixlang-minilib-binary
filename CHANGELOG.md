@@ -1,3 +1,7 @@
+## 0.9.1
+### Added
+- Added Minilib.Text.Bin.
+
 ## 0.9.0
 ### Changed
 - fixproj.toml: Bumped `fix_version` to 1.7.0. Depends on minilib-common@0.16.0.
