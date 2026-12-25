@@ -71,6 +71,7 @@ test_base64_perf = (
     assert_equal("eq", bytes, bytes2)
 );
 
+TEST[main];
 main: IO ();
 main = (
     [
@@ -80,4 +81,3 @@ main = (
     ]
     .run_test_driver
 );
-

@@ -2,6 +2,8 @@
 ### Added
 - Added Minilib.Encoding.BitString.
 - Added Minilib.Text.Bin.
+### Changed
+- Incorporated `TEST[...]` syntax for some tests.
 
 ## 0.9.0
 ### Changed

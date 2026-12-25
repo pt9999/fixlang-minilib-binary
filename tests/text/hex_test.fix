@@ -56,12 +56,12 @@ test_from_string_hex = (
     ].run_tests
 );
 
+TEST[main];
 main: IO ();
 main = (
     [
         test_to_string_hex,
         test_from_string_hex,
-        TestCase::empty
     ]
     .run_test_driver
 );

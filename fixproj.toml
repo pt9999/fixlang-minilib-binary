@@ -18,7 +18,6 @@ files = [
 [build.test]
 opt_level = "basic"
 files = [
-    "tests/test.fix",
     "tests/encoding/base64_test.fix",
     "tests/encoding/binary_test.fix",
     "tests/encoding/bit_string_test.fix",
