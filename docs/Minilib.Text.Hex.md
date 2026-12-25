@@ -1,6 +1,33 @@
 # Minilib.Text.Hex
 
-Defined in minilib-binary@0.9.0
+Defined in minilib-binary@0.9.1
+
+Hexadecimal string conversion
+
+## Examples
+
+You can use `to_string_hex` to convert a value (or a byte array) to a hex string.
+```fix
+let str = 0xa5_U8.to_string_hex;
+assert_eq(|_|"", "a5", str);;
+let str = 0xdeadbeef_U32.to_string_hex;
+assert_eq(|_|"", "deadbeef", str);;
+let str = 1_U32.to_string_hex;
+assert_eq(|_|"", "00000001", str);;
+let str = [0x01_U8, 0x23_U8, 0xab_U8, 0xcd_U8].to_string_hex;
+assert_eq(|_|"", "0123abcd", str)
+```
+
+You can use `from_string_hex` to convert a hex string to a value (or a byte array).
+
+```fix
+let byte: U8 = "a5".from_string_hex.as_ok;
+assert_eq(|_|"", 0xa5_U8, byte);;
+let dword: U32 = "deadbeef".from_string_hex.as_ok;
+assert_eq(|_|"", 0xdeadbeef_U32, dword);;
+let bytes: Array U8 = "0123abcd".from_string_hex.as_ok;
+assert_eq(|_|"", [0x01, 0x23, 0xab, 0xcd].map(u8), bytes)
+```
 
 ## Values
 

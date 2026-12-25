@@ -1,6 +1,6 @@
 # Minilib.Encoding.Binary
 
-Defined in minilib-binary@0.9.0
+Defined in minilib-binary@0.9.1
 
 Binary utility, such as byte buffers, byte order, marshalling / unmarshalling.
 

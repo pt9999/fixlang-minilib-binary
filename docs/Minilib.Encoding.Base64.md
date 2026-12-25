@@ -1,6 +1,6 @@
 # Minilib.Encoding.Base64
 
-Defined in minilib-binary@0.9.0
+Defined in minilib-binary@0.9.1
 
 BASE64 encoding and decoding
 
