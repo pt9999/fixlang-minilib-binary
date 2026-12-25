@@ -1,5 +1,6 @@
 ## 0.9.1
 ### Added
+- Added Minilib.Encoding.BitString.
 - Added Minilib.Text.Bin.
 
 ## 0.9.0

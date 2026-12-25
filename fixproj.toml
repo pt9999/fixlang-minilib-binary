@@ -10,6 +10,7 @@ opt_level = "basic"
 files = [
     "lib/encoding/base64.fix",
     "lib/encoding/binary.fix",
+    "lib/encoding/bit_string.fix",
     "lib/text/bin.fix",
     "lib/text/hex.fix",
 ]
@@ -20,6 +21,7 @@ files = [
     "tests/test.fix",
     "tests/encoding/base64_test.fix",
     "tests/encoding/binary_test.fix",
+    "tests/encoding/bit_string_test.fix",
     "tests/text/bin_test.fix",
     "tests/text/hex_test.fix",
 ]
